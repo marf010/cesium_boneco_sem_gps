@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="utf-8">
+    <script src="https://cesium.com/downloads/cesiumjs/releases/1.105/Build/Cesium/Cesium.js"></script>
+    <link href="https://cesium.com/downloads/cesiumjs/releases/1.105/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
+    <style>
+        /* Menu de Seleção */
+        #overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            z-index: 10000; color: white; font-family: sans-serif;
+        }
+        .btn-select {
+            padding: 15px 30px; margin: 10px; cursor: pointer;
+            font-size: 18px; border: none; border-radius: 5px;
+            background: #4caf50; color: white; transition: 0.3s;
+        }
+        .btn-select:hover { background: #45a049; }
+
+        /* Joystick Mobile */
+        #joystick-container {
+            position: absolute;
+            bottom: 50px; left: 50px;
+            width: 120px; height: 120px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%; display: none;
+            touch-action: none; z-index: 9999;
+        }
+        #joystick-knob {
+            position: absolute;
+            top: 35px; left: 35px;
+            width: 50px; height: 50px;
+            background: white; border-radius: 50%;
+}
+    </style>
+</head>
+<body>
+    <div id="overlay">
+        <h1>Escolha o Dispositivo</h1>
+        <button class="btn-select" onclick="initApp('pc')">PC (Teclado WASD)</button>
+        <button class="btn-select" onclick="initApp('mobile')">Telemóvel (Joystick)</button>
+    </div>
+
+    <div id="joystick-container">
+        <div id="joystick-knob"></div>
+    </div>
+    
+    <div id="cesiumContainer"></div>
+
+    <script>
+        Cesium.Ion.defaultAccessToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiI1NmZiY2E5MC02ZmE4LTQ1MzMtODMyYS05ZTU5OGM4ZmFhYTIiLCJpZCI6NDA0NjI4LCJpYXQiOjE3NzM2Nzk3NzF9.dxHdsp-m7kr7sRuiQuGdha-LWwYmyceQI4ZV7URH6bU';
+
+        const viewer = new Cesium.Viewer('cesiumContainer', {
+            terrainProvider: Cesium.createWorldTerrain(),
+            shouldAnimate: false
+        });
+
+        // ── Escola ──────────────────────────────────────────────
+        viewer.entities.add({
+            position: Cesium.Cartesian3.fromDegrees(-8.6176, 41.2325, 30),
+            billboard: {
+                image: 'https://cesium.com/downloads/cesiumjs/releases/1.105/Build/Cesium/Assets/Textures/pin.png',
+                verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+                width: 35, height: 35,
+                color: Cesium.Color.RED
+            },
+            label: {
+                text: 'Escola Secundária da Maia',
+                font: '18px sans-serif',
+                fillColor: Cesium.Color.WHITE,
+                outlineColor: Cesium.Color.BLACK,
+                outlineWidth: 4,
+                style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+                verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+                pixelOffset: new Cesium.Cartesian2(0, -40)
+            }
+        });
+
+        // ── Árvores ─────────────────────────────────────────────
+        function adicionarPontoFlora(lng, lat, nome, cor = Cesium.Color.GREEN) {
+            return viewer.entities.add({
+                position: Cesium.Cartesian3.fromDegrees(lng, lat, 5),
+                point: {
+                    pixelSize: 14,
+                    color: cor,
+                    outlineColor: Cesium.Color.WHITE,
+                    outlineWidth: 3,
+                    heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
+                    disableDepthTestDistance: Number.POSITIVE_INFINITY
+                },
+                label: {
+                    text: nome,
+                    font: '16px sans-serif',
+                    fillColor: Cesium.Color.WHITE,
+                    outlineColor: Cesium.Color.BLACK,
+                    outlineWidth: 4,
+                    style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+                    verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+                    pixelOffset: new Cesium.Cartesian2(0, -20),
+                    heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
+                    disableDepthTestDistance: Number.POSITIVE_INFINITY
+                }
+            });
+        }
+
+        const inventarioArvores = [
+            { lng: -8.6180261, lat: 41.2331152, nome: 'Azevinho' },
+            { lng: -8.6176546, lat: 41.2331616, nome: 'Faia-Europeia' },
+            { lng: -8.6169750, lat: 41.2331049, nome: 'Loureiro' },
+            { lng: -8.6169052, lat: 41.2328255, nome: 'Ginkgo' },
+            { lng: -8.6175912, lat: 41.2326672, nome: 'Freixo Comum' },
+            { lng: -8.6172791, lat: 41.2322824, nome: 'Eucalipto de flor-vermelha' },
+            { lng: -8.6169773, lat: 41.2323404, nome: 'Choupo negro' },
+            { lng: -8.6168717, lat: 41.2323757, nome: 'Cerejeira brava' },
+            { lng: -8.6168985, lat: 41.2324002, nome: 'Medronheiro' },
+            { lng: -8.6186413, lat: 41.2330055, nome: 'Fiteira' },
+            { lng: -8.6183282, lat: 41.2330353, nome: 'Liquidambar' },
+        ];
+        inventarioArvores.forEach(a => adicionarPontoFlora(a.lng, a.lat, a.nome));
+
+        // ── Cena ────────────────────────────────────────────────
+        viewer.scene.globe.enableLighting = false;
+        viewer.scene.shadowMap.enabled = false;
+        viewer.scene.skyAtmosphere.show = true;
+
+        viewer.camera.flyTo({
+            destination: Cesium.Cartesian3.fromDegrees(-8.6176, 41.2310, 250),
+            orientation: {
+                heading: Cesium.Math.toRadians(0.0),
+                pitch:   Cesium.Math.toRadians(-25.0)
+            }
+        });
+
+        let lon = -8.6176;
+        let lat = 41.2320;
+        let speed = 0.00001;
+        let isMobile = false;
+
+        // Estado dos inputs
+        const inputs = { forward: 0, right: 0 };
+
+        function initApp(mode) {
+            document.getElementById('overlay').style.display = 'none';
+            if (mode === 'mobile') {
+                isMobile = true;
+                document.getElementById('joystick-container').style.display = 'block';
+                setupJoystick();
+            } else {
+                setupKeyboard();
+            }
+        }
+
+        // 1. Criar o Mini Cilindro
+        const miniCilindro = viewer.entities.add({
+            position: new Cesium.CallbackProperty(() => {
+                const terrainHeight = viewer.scene.globe.getHeight(Cesium.Cartographic.fromDegrees(lon, lat)) || 0;
+                return Cesium.Cartesian3.fromDegrees(lon, lat, terrainHeight + 1.0);
+            }, false),
+            cylinder: {
+                length: 2.0, topRadius: 0.5, bottomRadius: 0.5,
+                material: Cesium.Color.RED, outline: true, outlineColor: Cesium.Color.WHITE
+            }
+        });
+
+        // 2. Controlos PC (Keyboard)
+        function setupKeyboard() {
+            const keys = { w: false, a: false, s: false, d: false };
+            document.addEventListener('keydown', (e) => { if (e.key.toLowerCase() in keys) keys[e.key.toLowerCase()] = true; });
+            document.addEventListener('keyup', (e) => { if (e.key.toLowerCase() in keys) keys[e.key.toLowerCase()] = false; });
+
+            viewer.scene.preUpdate.addEventListener(() => {
+                if (keys.w) lat += speed;
+                if (keys.s) lat -= speed;
+                if (keys.a) lon -= speed;
+                if (keys.d) lon += speed;
+            });
+        }
+        function setupJoystick() {
+            const container = document.getElementById('joystick-container');
+            const knob = document.getElementById('joystick-knob');
+            let dragging = false;
+
+            // Função para calcular o movimento
+            const handleMove = (e) => {
+                if (!dragging) return;
+                
+                // Impedir que o browser faça scroll ou mova o mapa
+                if (e.cancelable) e.preventDefault();
+
+                const rect = container.getBoundingClientRect();
+                // Suporte para Touch e Rato
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+                const centerX = rect.left + rect.width / 2;
+                const centerY = rect.top + rect.height / 2;
+                
+                let dx = clientX - centerX;
+                let dy = clientY - centerY;
+                
+                const maxDistance = 40;
+                const distance = Math.min(Math.sqrt(dx * dx + dy * dy), maxDistance);
+                const angle = Math.atan2(dy, dx);
+
+                const x = Math.cos(angle) * distance;
+                const y = Math.sin(angle) * distance;
+
+                knob.style.transform = `translate(${x}px, ${y}px)`;
+                
+                // Sensibilidade do movimento
+                inputs.right = x / maxDistance;
+                inputs.forward = -y / maxDistance; 
+            };
+
+            const startMove = (e) => {
+                dragging = true;
+                // CRUCIAL: Impede o Cesium de roubar o evento de toque
+                e.stopPropagation();
+                handleMove(e);
+            };
+
+            const stopMove = () => {
+                dragging = false;
+                knob.style.transform = `translate(0px, 0px)`;
+                inputs.forward = 0;
+                inputs.right = 0;
+            };
+
+            // Eventos de Toque
+            container.addEventListener('touchstart', startMove, { passive: false });
+            window.addEventListener('touchmove', handleMove, { passive: false });
+            window.addEventListener('touchend', stopMove);
+
+            // Eventos de Rato (para testares o modo mobile no PC)
+            container.addEventListener('mousedown', startMove);
+            window.addEventListener('mousemove', handleMove);
+            window.addEventListener('mouseup', stopMove);
+
+            // Loop de movimento no Cesium
+            viewer.scene.preUpdate.addEventListener(() => {
+                lat += inputs.forward * speed;
+                lon += inputs.right * speed;
+            });
+        }
+    </script>
+</body>
+</html>
